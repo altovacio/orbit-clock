@@ -80,23 +80,24 @@ export const STAR_COLOR = {
   tertiary: '#80DEEA'  // Cyan
 };
 
-export const BALL_COLORS = (colorMode: 'monochrome' | 'multicolor') => 
-  colorMode === 'monochrome' 
-    ? Array(12).fill(STAR_COLOR)
-    : [
-        { primary: '#f8e8ff', secondary: '#c79df2', tertiary: '#8e5de4' }, // Ethereal Lavender Star
-        { primary: '#e0f7fa', secondary: '#7ddce5', tertiary: '#3aaec4' }, // Aqua Borealis Star
-        { primary: '#fff8dc', secondary: '#f6d57c', tertiary: '#d1a638' }, // Golden Dawn Star
-        { primary: '#fbe9e7', secondary: '#f7a8a0', tertiary: '#d46a6a' }, // Rose Nebula Star
-        { primary: '#e0eafc', secondary: '#a6c1ee', tertiary: '#5d7fd3' }, // Ice Comet Star
-        { primary: '#ecfdf5', secondary: '#99f6e4', tertiary: '#2dd4bf' }, // Emerald Glow Star
-        { primary: '#fef9f9', secondary: '#fbb6ce', tertiary: '#f06292' }, // Celestial Blossom Star
-        { primary: '#ede7f6', secondary: '#b39ddb', tertiary: '#7e57c2' }, // Amethyst Core Star
-        { primary: '#fff3e0', secondary: '#ffb74d', tertiary: '#f57c00' }, // Solar Flare Star
-        { primary: '#e8f5e9', secondary: '#81c784', tertiary: '#388e3c' }, // Verdant Nova Star
-        { primary: '#e3f2fd', secondary: '#64b5f6', tertiary: '#1976d2' }, // Blue Giant Star
-        { primary: '#fbe9f9', secondary: '#e1bee7', tertiary: '#9c27b0' }  // Violet Pulse Star
-      ];
+const MONOCHROME_COLORS = Array(12).fill(STAR_COLOR);
+const MULTICOLOR_COLORS = [
+  { primary: '#f8e8ff', secondary: '#c79df2', tertiary: '#8e5de4' }, // Ethereal Lavender Star
+  { primary: '#e0f7fa', secondary: '#7ddce5', tertiary: '#3aaec4' }, // Aqua Borealis Star
+  { primary: '#fff8dc', secondary: '#f6d57c', tertiary: '#d1a638' }, // Golden Dawn Star
+  { primary: '#fbe9e7', secondary: '#f7a8a0', tertiary: '#d46a6a' }, // Rose Nebula Star
+  { primary: '#e0eafc', secondary: '#a6c1ee', tertiary: '#5d7fd3' }, // Ice Comet Star
+  { primary: '#ecfdf5', secondary: '#99f6e4', tertiary: '#2dd4bf' }, // Emerald Glow Star
+  { primary: '#fef9f9', secondary: '#fbb6ce', tertiary: '#f06292' }, // Celestial Blossom Star
+  { primary: '#ede7f6', secondary: '#b39ddb', tertiary: '#7e57c2' }, // Amethyst Core Star
+  { primary: '#fff3e0', secondary: '#ffb74d', tertiary: '#f57c00' }, // Solar Flare Star
+  { primary: '#e8f5e9', secondary: '#81c784', tertiary: '#388e3c' }, // Verdant Nova Star
+  { primary: '#e3f2fd', secondary: '#64b5f6', tertiary: '#1976d2' }, // Blue Giant Star
+  { primary: '#fbe9f9', secondary: '#e1bee7', tertiary: '#9c27b0' }  // Violet Pulse Star
+];
+
+export const BALL_COLORS = (colorMode: 'monochrome' | 'multicolor') =>
+  colorMode === 'monochrome' ? MONOCHROME_COLORS : MULTICOLOR_COLORS;
 
 export type ScaleType = keyof typeof SCALE_PATTERNS;
 export type BaseNote = keyof typeof BASE_NOTES;

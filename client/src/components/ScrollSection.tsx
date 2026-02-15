@@ -5,7 +5,6 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import OrbitalGraph from './OrbitalGraph';
 import { useAudioContext } from '@/hooks/useAudioContext';
-import { useTime } from '@/contexts/TimeContext';
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BALL_COLORS } from "@/config/orbitConfig";
 
@@ -42,7 +41,6 @@ export default function ScrollSection({ id, title, content, type, nextSectionId,
   const mathRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { amount: 0.5 });
   const { playSound } = useAudioContext();
-  const { elapsedTime } = useTime();
   const [isFullyInView, setIsFullyInView] = useState(false);
   const isMobile = useIsMobile();
 

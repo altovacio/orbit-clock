@@ -28,7 +28,7 @@ export default function Orbits({
   // Memoize periods calculation
   const periods = useMemo(() => {
     if (customPeriods) return customPeriods;
-    
+
     switch (type) {
       case "intro":  // Intro configuration
         numOrbits = 3; // Number of orbits for intro
@@ -49,7 +49,8 @@ export default function Orbits({
     }
   }, [type, numOrbits, customPeriods]);
 
-  const { startAnimation, stopAnimation } = useOrbitalAnimation({
+  // Hook subscribes to time context internally — no rAF loop here
+  useOrbitalAnimation({
     svgRef,
     type,
     numOrbits,
@@ -59,11 +60,14 @@ export default function Orbits({
     isVisible,
   });
 
+  // Setup static SVG elements (paths, gradients) — only re-runs when config changes
   useEffect(() => {
     if (!svgRef.current) return;
 
     const svg = select(svgRef.current);
     svg.selectAll("*").remove();
+
+    if (!isVisible) return;
 
     const defs = svg.append("defs");
 
@@ -114,9 +118,9 @@ export default function Orbits({
         .attr("class", `orbit-path-${i}`);
 
       // Vertical line color using config
-      const lineColor = colorMode === 'monochrome' 
+      const lineColor = colorMode === 'monochrome'
         ? STAR_COLOR.primary
-        : (colorScheme === 'highQuality' 
+        : (colorScheme === 'highQuality'
           ? BALL_COLORS(colorMode)[i % BALL_COLORS(colorMode).length].primary
           : '#ff8c00');
 
@@ -129,30 +133,12 @@ export default function Orbits({
         .attr("stroke-width", 0.6);
     }
 
-    // Start the animation
-    startAnimation();
-    
     return () => {
-      // Clear all SVG elements and stop animation
       if (svgRef.current) {
         select(svgRef.current).selectAll("*").remove();
       }
-      stopAnimation();
     };
-  }, [type, numOrbits, scale, periods, colorScheme, starSize, startAnimation, stopAnimation]);
-
-  // Add visibility effect
-  useEffect(() => {
-    if (!isVisible) {
-      stopAnimation();
-      if (svgRef.current) {
-        select(svgRef.current).selectAll("*").remove();
-      }
-    }
-    return () => {
-      stopAnimation();
-    };
-  }, [isVisible, stopAnimation, svgRef]);
+  }, [type, numOrbits, scale, periods, colorScheme, starSize, colorMode, isVisible]);
 
   return (
     <svg

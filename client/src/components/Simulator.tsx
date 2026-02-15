@@ -103,7 +103,7 @@ export default function Simulator() {
 
   const nextReset = calculateNextReset(periods);
 
-  const { elapsedTime, isRunning, resetTime: contextResetTime } = useTime();
+  const { displayTime, isRunning, resetTime: contextResetTime } = useTime();
 
   const { playSound, setScale, currentScale } = useAudioContext();
 
@@ -204,8 +204,8 @@ export default function Simulator() {
               <div className="absolute bottom-1 left-1 p-2 bg-black/50 rounded-lg backdrop-blur-sm">
                 <div className="text-xs text-gray-400">Elapsed Time</div>
                 <div className="text-lg font-mono text-emerald-400">
-                  {Math.floor(elapsedTime / 60000)}:{(Math.floor(elapsedTime / 1000) % 60).toString().padStart(2, '0')}
-                  <span className="text-sm">.{(Math.floor(elapsedTime % 1000 / 10)).toString().padStart(2, '0')}</span>
+                  {Math.floor(displayTime / 60000)}:{(Math.floor(displayTime / 1000) % 60).toString().padStart(2, '0')}
+                  <span className="text-sm">.{(Math.floor(displayTime % 1000 / 10)).toString().padStart(2, '0')}</span>
                 </div>
               </div>
               

@@ -147,11 +147,11 @@ export function AudioProvider({ children }: AudioProviderProps) {
       oscillator.start();
       oscillator.stop(audioContextRef.current.currentTime + 0.5);
 
-      // Cleanup connections
-      setTimeout(() => {
+      // Cleanup connections after sound finishes (500ms duration + small buffer)
+      oscillator.onended = () => {
         oscillator.disconnect();
         gainNode.disconnect();
-      }, 1000);
+      };
     } catch (error) {
       console.error('Audio playback error:', error);
     }

@@ -1,16 +1,15 @@
 import { useTime } from '@/contexts/TimeContext';
-import { calculateNextReset } from '@/utils/periodMath';
 
 export function useResetTimer(periods: number[], nextReset: number) {
-  const { elapsedTime } = useTime();
+  const { displayTime } = useTime();
 
-  // Adjust elapsedTime if it exceeds nextReset
-  let adjustedElapsedTime = elapsedTime;
-  while (adjustedElapsedTime > nextReset) {
-    adjustedElapsedTime -= nextReset;
+  // Adjust displayTime if it exceeds nextReset
+  let adjustedTime = displayTime;
+  while (adjustedTime > nextReset) {
+    adjustedTime -= nextReset;
   }
 
-  const timeToNextReset = nextReset - adjustedElapsedTime;
+  const timeToNextReset = nextReset - adjustedTime;
 
   return {
     timeToNextReset,
@@ -59,4 +58,4 @@ export function formatResetTime(durationMs: number) {
   const seconds = Math.floor(durationMs / 1000);
   const milliseconds = Math.floor(durationMs % 1000);
   return `${seconds}.${Math.floor(milliseconds/10).toString().padStart(2, '0')}s`;
-} 
+}
