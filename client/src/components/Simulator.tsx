@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
@@ -98,10 +98,13 @@ export default function Simulator() {
     once: false,
   });
 
-  // Calculate interpolated periods based on min and max
-  const periods = interpolateValues(minPeriod, maxPeriod, numOrbits);
+  // Memoize periods so the array reference is stable across re-renders
+  const periods = useMemo(
+    () => interpolateValues(minPeriod, maxPeriod, numOrbits),
+    [minPeriod, maxPeriod, numOrbits]
+  );
 
-  const nextReset = calculateNextReset(periods);
+  const nextReset = useMemo(() => calculateNextReset(periods), [periods]);
 
   const { displayTime, isRunning, resetTime: contextResetTime } = useTime();
 
