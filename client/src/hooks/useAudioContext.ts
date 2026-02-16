@@ -10,11 +10,11 @@ function generateScaleFrequencies(
   // Split note into name and octave (e.g. "C#4" -> ["C#", "4"])
   const [notePart, octaveStr] = rootNote.split(/(\d+)/);
   const octave = parseInt(octaveStr) || 4;
-  
+
   // Convert note name to match BASE_NOTES keys (C# -> CSharp)
   const noteName = notePart.replace(/#/g, 'Sharp') as keyof typeof BASE_NOTES;
   const baseFreq = BASE_NOTES[noteName] * Math.pow(2, octave - 4);
-  
+
   const pattern = SCALE_PATTERNS[scaleType];
   const frequencies: number[] = [];
 
@@ -55,13 +55,29 @@ export function AudioProvider({ children }: AudioProviderProps) {
     scaleType: 'majorPentatonic' as keyof typeof SCALE_PATTERNS,
   });
 
-  // Move initializeAudioContext to the top of the component
+  // Persistent master gain node — all oscillators connect here instead of destination
+  const masterGainRef = useRef<GainNode>();
+  // Cached frequency table — only regenerated when scale changes
+  const frequenciesRef = useRef<number[]>([]);
+
+  // Recompute cached frequencies when scale changes
+  useEffect(() => {
+    frequenciesRef.current = generateScaleFrequencies(
+      currentScale.rootNote, currentScale.scaleType, 3
+    );
+  }, [currentScale.rootNote, currentScale.scaleType]);
+
   const initializeAudioContext = useCallback(() => {
     if (!audioContextRef.current) {
       audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
       setIsContextReady(true);
-      
-      // Create and connect a silent oscillator
+
+      // Create persistent master gain node
+      masterGainRef.current = audioContextRef.current.createGain();
+      masterGainRef.current.gain.value = 1;
+      masterGainRef.current.connect(audioContextRef.current.destination);
+
+      // Create and connect a silent oscillator to unlock audio on iOS
       const oscillator = audioContextRef.current.createOscillator();
       const gainNode = audioContextRef.current.createGain();
       gainNode.gain.value = 0;
@@ -72,15 +88,13 @@ export function AudioProvider({ children }: AudioProviderProps) {
     }
   }, []);
 
-  // Then define toggleMute that uses it
   const toggleMute = useCallback(() => {
     if (!audioContextRef.current) {
       initializeAudioContext();
-      setIsMuted(false); // Initialize as unmuted when creating context
+      setIsMuted(false);
       return;
     }
-    
-    // Suspend/resume audio context instead of just toggling state
+
     if (isMuted) {
       audioContextRef.current.resume();
     } else {
@@ -89,7 +103,6 @@ export function AudioProvider({ children }: AudioProviderProps) {
     setIsMuted(!isMuted);
   }, [initializeAudioContext, isMuted]);
 
-  // Then define the useEffect that uses initializeAudioContext
   useEffect(() => {
     const handleFirstInteraction = () => {
       initializeAudioContext();
@@ -106,48 +119,37 @@ export function AudioProvider({ children }: AudioProviderProps) {
     };
   }, [initializeAudioContext]);
 
-  const playSound = useCallback(async (orbitIndex: number) => {
-    if (!audioContextRef.current || isMuted) return;
-    
-    try {
-      // Always check context state
-      if (audioContextRef.current.state === 'suspended') {
-        await audioContextRef.current.resume();
-      }
+  const playSound = useCallback((orbitIndex: number) => {
+    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
 
-      const frequencies = generateScaleFrequencies(currentScale.rootNote, currentScale.scaleType, 3);
-      
-      // Add safety checks
-      if (!frequencies.length) {
-        console.error('No frequencies generated for current scale');
-        return;
-      }
+    try {
+      const frequencies = frequenciesRef.current;
+      if (!frequencies.length) return;
 
       const freq = frequencies[orbitIndex % frequencies.length];
-      
-      if (typeof freq !== 'number' || !isFinite(freq)) {
-        console.error('Invalid frequency value:', freq);
-        return;
-      }
+      if (typeof freq !== 'number' || !isFinite(freq)) return;
 
-      const oscillator = audioContextRef.current.createOscillator();
-      const gainNode = audioContextRef.current.createGain();
+      const ctx = audioContextRef.current;
+      const now = ctx.currentTime;
+
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
 
       oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(freq, audioContextRef.current.currentTime);
+      oscillator.frequency.value = freq;
 
       // Quick attack, slow release for a star-like shimmer
-      gainNode.gain.setValueAtTime(0, audioContextRef.current.currentTime);
-      gainNode.gain.linearRampToValueAtTime(0.15, audioContextRef.current.currentTime + 0.02);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContextRef.current.currentTime + 0.5);
+      gainNode.gain.setValueAtTime(0, now);
+      gainNode.gain.linearRampToValueAtTime(0.15, now + 0.02);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
 
+      // Connect to master gain instead of destination directly
       oscillator.connect(gainNode);
-      gainNode.connect(audioContextRef.current.destination);
+      gainNode.connect(masterGainRef.current);
 
-      oscillator.start();
-      oscillator.stop(audioContextRef.current.currentTime + 0.5);
+      oscillator.start(now);
+      oscillator.stop(now + 0.5);
 
-      // Cleanup connections after sound finishes (500ms duration + small buffer)
       oscillator.onended = () => {
         oscillator.disconnect();
         gainNode.disconnect();
@@ -155,7 +157,7 @@ export function AudioProvider({ children }: AudioProviderProps) {
     } catch (error) {
       console.error('Audio playback error:', error);
     }
-  }, [isMuted, currentScale]);
+  }, [isMuted]);
 
   const setScale = useCallback((rootNote: string, scaleType: keyof typeof SCALE_PATTERNS) => {
     setCurrentScale({ rootNote, scaleType });
